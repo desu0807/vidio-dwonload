@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>yxdesu - Video Downloader</title>
+    <!-- Load Tailwind CSS CDN for quick and responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+        }
+        /* Custom styling for the status message box */
+        #statusMessage {
+            transition: opacity 0.3s ease-in-out;
+            pointer-events: none; /* Allows clicks to pass through */
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex items-start justify-center p-4 sm:p-8">
+        <div class="w-full max-w-3xl bg-gray-800 shadow-2xl rounded-xl p-6 sm:p-10 mt-10 border border-indigo-600/50">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-center text-indigo-400 mb-2">
+                yxdesu 
+            </h1>
+            
+            <p class="text-center text-gray-400 mb-8">
+                Tempelkan tautan video Anda dan pilih resolusi yang tersedia.
+            </p>
+
+            <!-- Input URL Section -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-8">
+                <input
+                    id="videoUrl"
+                    type="url"
+                    value="https://www.hosting.com/video/example"
+                    placeholder="Masukkan URL Video (misalnya YouTube, Vimeo)"
+                    class="flex-grow p-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150"
+                    required
+                >
+                <button
+                    id="searchButton"
+                    onclick="findDownloadLink()"
+                    class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-md transition duration-200 ease-in-out transform hover:scale-[1.02] disabled:opacity-50 flex items-center justify-center"
+                >
+                    <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    Cari Tautan
+                </button>
+            </div>
+
+            <!-- Preview Area -->
+            <div id="previewArea" class="hidden bg-gray-700/50 p-4 rounded-xl shadow-lg mb-8 transition-opacity duration-500">
+                <h3 id="videoTitle" class="text-xl font-bold text-gray-100 mb-3 truncate">Judul Video Palsu Ditemukan</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Thumbnail Mockup -->
+                    <div class="md:col-span-1 aspect-video md:aspect-auto md:h-full bg-gray-700 rounded-lg overflow-hidden flex items-center justify-center">
+                        <img id="videoThumbnail" src="https://placehold.co/400x225/4F46E5/FFFFFF?text=Pratinjau" alt="Video Thumbnail Mockup" class="w-full h-auto object-cover">
+                    </div>
+
+                    <!-- Resolution/Download Options -->
+                    <div class="md:col-span-2 space-y-3" id="resolutionList">
+                        <!-- Resolutions will be injected here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Message Area (for Custom Alerts) -->
+            <div id="statusMessage" class="fixed top-4 right-4 p-4 rounded-lg text-white shadow-xl transition-opacity duration-300 z-50 opacity-0"></div>
+
+
+            <!-- Peringatan Hukum dan Teknis -->
+            <div class="mt-10 p-4 bg-red-900/40 border-l-4 border-red-500 text-red-100 rounded-md">
+                <p class="font-bold mb-1">Peringatan Penting & Fungsionalitas:</p>
+                <p class="text-sm">
+                    Antarmuka ini adalah desain Frontend lengkap. **Tombol Unduh di bawah ini adalah simulasi.** Untuk membuat aplikasi ini benar-benar mengunduh video, Anda **harus** mengintegrasikannya dengan **Layanan Backend** (Server) yang mampu memproses tautan video. Mengunduh materi berhak cipta tanpa izin dapat melanggar hukum.
+                </p>
+            </div>
+            
+            <!-- Footer dengan Nama Pembuat (Tetap di sini) -->
+            <div class="mt-8 pt-4 border-t border-gray-700 text-center">
+                <p class="text-sm text-gray-500">
+                    Didesain oleh <span class="font-semibold text-indigo-400">yxdesu</span>
+                </p>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // MOCK DATA: Daftar resolusi palsu yang akan dikembalikan oleh Server (Backend)
+        // Pembuat: yxdesu
+        const MOCK_RESOLUTIONS = [
+            { quality: '2160p', label: '4K (Ultra HD)', type: 'MP4', size: '580 MB', format: 'video' },
+            { quality: '1080p', label: 'Full HD', type: 'MP4', size: '250 MB', format: 'video' },
+            { quality: '720p', label: 'HD', type: 'MP4', size: '150 MB', format: 'video' },
+            { quality: '360p', label: 'SD', type: 'MP4', size: '50 MB', format: 'video' },
+            { quality: 'audio', label: 'Audio Saja', type: 'MP3', size: '10 MB', format: 'audio' },
+        ];
+
+        /**
+         * Function to display a custom status message (replaces alert/confirm).
+         */
+        function showStatusMessage(message, bgColor) {
+            let statusDiv = document.getElementById('statusMessage');
+            
+            // Set styles and text content
+            statusDiv.className = `fixed top-4 right-4 p-4 rounded-lg text-white shadow-xl transition-opacity duration-300 z-50 ${bgColor}`;
+            statusDiv.textContent = message;
+            statusDiv.style.opacity = '1';
+
+            // Hide the message after 5 seconds
+            setTimeout(() => {
+                statusDiv.style.opacity = '0';
+            }, 5000);
+        }
+
+        /**
+         * Simulates the download process and explains why it cannot proceed.
+         */
+        function mockDownload(quality, type) {
+            showStatusMessage(`Unduhan ${quality} (${type}) tidak dapat dimulai. Diperlukan kode Server (Backend) untuk membuat tautan unduhan yang valid.`, 'bg-red-500');
+        }
+
+        /**
+         * Function to render the list of resolutions dynamically.
+         */
+        function renderResolutions(resolutions) {
+            const listContainer = document.getElementById('resolutionList');
+            listContainer.innerHTML = ''; // Clear existing list
+
+            resolutions.forEach(res => {
+                const element = document.createElement('div');
+                element.className = 'flex justify-between items-center p-3 bg-gray-700 rounded-lg shadow-md hover:bg-gray-600 transition duration-150';
+                
+                const formatColor = res.format === 'audio' ? 'text-yellow-400' : 'text-green-400';
+                
+                element.innerHTML = `
+                    <div>
+                        <span class="text-lg font-semibold text-gray-100">${res.label}</span>
+                        <p class="text-sm text-gray-400">${res.quality} - ${res.type} (~${res.size})</p>
+                    </div>
+                    <button 
+                        onclick="mockDownload('${res.quality}', '${res.type}')"
+                        class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center"
+                    >
+                        <svg class="w-4 h-4 mr-1 ${formatColor}" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Unduh
+                    </button>
+                `;
+                listContainer.appendChild(element);
+            });
+        }
+
+        /**
+         * Simulates the process of finding the video link and resolutions.
+         */
+        function findDownloadLink() {
+            const url = document.getElementById('videoUrl').value;
+            const previewArea = document.getElementById('previewArea');
+            const videoTitle = document.getElementById('videoTitle');
+            const searchButton = document.getElementById('searchButton');
+
+            if (url.trim() === '' || !url.includes('http')) {
+                showStatusMessage('Masukkan URL video yang valid!', 'bg-red-500');
+                previewArea.classList.add('hidden');
+                return;
+            }
+
+            // Start simulation: Show loading state
+            searchButton.innerHTML = '<svg class="animate-spin w-5 h-5 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Memproses...';
+            searchButton.disabled = true;
+            previewArea.style.opacity = '0';
+            previewArea.classList.add('hidden');
+
+
+            // Simulate Server response delay (3 seconds)
+            setTimeout(() => {
+                const mockedTitle = `Video Berjudul: ${url.substring(url.lastIndexOf('/') + 1)}`;
+                
+                // 1. Update Preview Area Content
+                videoTitle.textContent = mockedTitle;
+                renderResolutions(MOCK_RESOLUTIONS);
+
+                // 2. Show Preview Area and Status
+                previewArea.classList.remove('hidden');
+                previewArea.style.opacity = '1';
+                showStatusMessage('Pratinjau & Pilihan Resolusi Berhasil Ditemukan!', 'bg-green-600');
+                
+                // 3. Reset Button
+                searchButton.innerHTML = '<svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg> Cari Tautan';
+                searchButton.disabled = false;
+
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
